@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Unit 3: Securing Networks — Jeopardy</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-deep: #060818;
+    --bg-board: #0b1030;
+    --cat-bg: #1a1456;
+    --cat-text: #e8e0ff;
+    --cell-bg: #1412a0;
+    --cell-hover: #2520cc;
+    --cell-text: #ffcc00;
+    --accent-gold: #ffd700;
+    --accent-blue: #4fc3f7;
+    --accent-red: #ff5252;
+    --accent-green: #69f0ae;
+    --text-white: #f0f0f0;
+    --text-dim: #8888aa;
+    --overlay-bg: rgba(4, 6, 20, 0.92);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Exo 2', sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-white);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  .game-header {
+    text-align: center;
+    padding: 24px 20px 18px;
+    background: linear-gradient(180deg, rgba(20, 18, 160, 0.3), transparent);
+    border-bottom: 2px solid rgba(255, 215, 0, 0.15);
+  }
+
+  .game-header h1 {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 2.2rem;
+    text-transform: uppercase;
+    letter-spacing: 5px;
+    color: var(--accent-gold);
+    text-shadow: 0 0 30px rgba(255, 215, 0, 0.3);
+  }
+
+  .game-header .sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    margin-top: 4px;
+  }
+
+  /* SCOREBOARD */
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    padding: 16px 20px;
+    flex-wrap: wrap;
+  }
+
+  .team-score {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 8px 16px;
+    min-width: 160px;
+    transition: all 0.3s;
+  }
+
+  .team-score.active-team {
+    border-color: var(--accent-gold);
+    box-shadow: 0 0 15px rgba(255, 215, 0, 0.15);
+  }
+
+  .team-name {
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+
+  .team-name:hover { color: var(--accent-blue); }
+
+  .team-points {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    margin-left: auto;
+  }
+
+  .score-btns {
+    display: flex;
+    gap: 4px;
+    margin-left: 6px;
+  }
+
+  .score-btns button {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    border: none;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-plus {
+    background: rgba(105, 240, 174, 0.15);
+    color: var(--accent-green);
+  }
+  .btn-plus:hover { background: rgba(105, 240, 174, 0.3); }
+
+  .btn-minus {
+    background: rgba(255, 82, 82, 0.15);
+    color: var(--accent-red);
+  }
+  .btn-minus:hover { background: rgba(255, 82, 82, 0.3); }
+
+  /* BOARD */
+  .board-container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 10px 16px 30px;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+
+  .cat-cell {
+    background: var(--cat-bg);
+    padding: 16px 8px;
+    text-align: center;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .cat-cell h2 {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--cat-text);
+    line-height: 1.3;
+  }
+
+  .q-cell {
+    background: var(--cell-bg);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 72px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border: 1px solid rgba(255,255,255,0.05);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .q-cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.05), transparent);
+    pointer-events: none;
+  }
+
+  .q-cell:hover {
+    background: var(--cell-hover);
+    transform: scale(1.03);
+    box-shadow: 0 4px 20px rgba(20, 18, 160, 0.5);
+  }
+
+  .q-cell .value {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 1.6rem;
+    color: var(--cell-text);
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+  }
+
+  .q-cell.used {
+    background: rgba(255,255,255,0.02);
+    cursor: default;
+    pointer-events: none;
+    border-color: transparent;
+  }
+
+  .q-cell.used::before { display: none; }
+
+  .q-cell.used:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .q-cell.used .value {
+    color: rgba(255,255,255,0.08);
+  }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay-bg);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+  }
+
+  .modal-overlay.show {
+    display: flex;
+    animation: fadeIn 0.3s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .modal {
+    background: #0e1138;
+    border: 2px solid rgba(255, 215, 0, 0.25);
+    border-radius: 20px;
+    max-width: 700px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 36px;
+    position: relative;
+    box-shadow: 0 0 80px rgba(20, 18, 160, 0.5);
+    animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .modal-cat {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--accent-blue);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .modal-value {
+    font-family: 'Oswald', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    margin-bottom: 20px;
+  }
+
+  .modal-question {
+    font-size: 1.15rem;
+    line-height: 1.7;
+    color: var(--text-white);
+    margin-bottom: 28px;
+  }
+
+  .modal-question code {
+    font-family: 'Share Tech Mono', monospace;
+    background: rgba(79, 195, 247, 0.1);
+    color: var(--accent-blue);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+  }
+
+  .modal-question .scenario {
+    background: rgba(255,255,255,0.03);
+    border-left: 3px solid var(--accent-blue);
+    padding: 14px 18px;
+    border-radius: 0 8px 8px 0;
+    margin: 14px 0;
+    font-size: 0.95rem;
+    color: var(--text-dim);
+    line-height: 1.6;
+  }
+
+  .modal-question .acl-block {
+    font-family: 'Share Tech Mono', monospace;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(79, 195, 247, 0.15);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 0.82rem;
+    line-height: 1.7;
+    color: var(--accent-blue);
+  }
+
+  /* REVEAL BUTTON */
+  .reveal-btn {
+    display: block;
+    width: 100%;
+    padding: 16px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.12), rgba(255, 215, 0, 0.05));
+    border: 2px solid rgba(255, 215, 0, 0.3);
+    color: var(--accent-gold);
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .reveal-btn:hover {
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 215, 0, 0.1));
+    box-shadow: 0 0 25px rgba(255, 215, 0, 0.15);
+  }
+
+  /* ANSWER AREA */
+  .answer-area {
+    display: none;
+    margin-top: 24px;
+    padding: 22px;
+    background: rgba(105, 240, 174, 0.04);
+    border: 1px solid rgba(105, 240, 174, 0.2);
+    border-radius: 12px;
+  }
+
+  .answer-area.show { display: block; animation: fadeIn 0.3s ease; }
+
+  .answer-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.75rem;
+    color: var(--accent-green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .answer-text {
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--text-white);
+  }
+
+  .answer-text strong {
+    color: var(--accent-green);
+  }
+
+  /* SCORING IN MODAL */
+  .modal-scoring {
+    display: none;
+    margin-top: 20px;
+    text-align: center;
+  }
+
+  .modal-scoring.show { display: block; }
+
+  .modal-scoring p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+
+  .team-award-btns {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .award-btn {
+    padding: 8px 20px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(105, 240, 174, 0.08);
+    border: 1px solid rgba(105, 240, 174, 0.25);
+    color: var(--accent-green);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .award-btn:hover {
+    background: rgba(105, 240, 174, 0.18);
+    box-shadow: 0 0 12px rgba(105, 240, 174, 0.15);
+  }
+
+  .award-btn.awarded {
+    background: rgba(105, 240, 174, 0.2);
+    border-color: var(--accent-green);
+    pointer-events: none;
+  }
+
+  .close-btn {
+    margin-top: 10px;
+    padding: 12px 30px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--text-dim);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .close-btn:hover {
+    border-color: rgba(255,255,255,0.3);
+    color: var(--text-white);
+  }
+
+  /* TEAM SETUP */
+  .setup-screen {
+    max-width: 550px;
+    margin: 60px auto;
+    padding: 36px;
+    background: #0e1138;
+    border: 1px solid rgba(255, 215, 0, 0.15);
+    border-radius: 20px;
+    text-align: center;
+  }
+
+  .setup-screen h2 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.6rem;
+    color: var(--accent-gold);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .setup-screen .setup-sub {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    margin-bottom: 24px;
+  }
+
+  .team-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .team-input-row {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .team-input-row input {
+    flex: 1;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: var(--text-white);
+    font-family: 'Exo 2', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .team-input-row input:focus { border-color: var(--accent-gold); }
+  .team-input-row input::placeholder { color: var(--text-dim); }
+
+  .team-input-row .team-num {
+    font-family: 'Oswald', sans-serif;
+    color: var(--accent-gold);
+    font-size: 0.85rem;
+    min-width: 24px;
+  }
+
+  .remove-team-btn {
+    background: none;
+    border: none;
+    color: var(--accent-red);
+    font-size: 1.1rem;
+    cursor: pointer;
+    padding: 4px 8px;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .remove-team-btn:hover { opacity: 1; }
+
+  .add-team-btn {
+    background: none;
+    border: 1px dashed rgba(255,255,255,0.15);
+    color: var(--text-dim);
+    padding: 10px;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Exo 2', sans-serif;
+  }
+  .add-team-btn:hover {
+    border-color: var(--accent-gold);
+    color: var(--accent-gold);
+  }
+
+  .go-btn {
+    padding: 14px 50px;
+    font-family: 'Oswald', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.15), rgba(255, 215, 0, 0.05));
+    border: 2px solid var(--accent-gold);
+    color: var(--accent-gold);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+
+  .go-btn:hover {
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.25), rgba(255, 215, 0, 0.1));
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.2);
+  }
+
+  .game-area { display: none; }
+  .game-area.show { display: block; }
+
+  /* CONTROLS BAR */
+  .controls-bar {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    padding: 0 16px 20px;
+  }
+
+  .ctrl-btn {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--text-dim);
+    padding: 6px 16px;
+    border-radius: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .ctrl-btn:hover {
+    border-color: rgba(255,255,255,0.2);
+    color: var(--text-white);
+  }
+
+  /* FINAL SCORES */
+  .final-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: var(--overlay-bg);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    backdrop-filter: blur(10px);
+  }
+
+  .final-overlay.show {
+    display: flex;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .final-card {
+    background: #0e1138;
+    border: 2px solid var(--accent-gold);
+    border-radius: 20px;
+    padding: 44px;
+    text-align: center;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 0 100px rgba(255, 215, 0, 0.15);
+  }
+
+  .final-card h2 {
+    font-family: 'Oswald', sans-serif;
+    font-size: 2rem;
+    color: var(--accent-gold);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 30px;
+  }
+
+  .final-team {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    margin: 8px 0;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .final-team.winner {
+    background: rgba(255, 215, 0, 0.08);
+    border-color: rgba(255, 215, 0, 0.3);
+  }
+
+  .final-team .rank {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+    min-width: 40px;
+  }
+
+  .final-team .fname {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 1px;
+    color: var(--text-white);
+  }
+
+  .final-team .fscore {
+    font-family: 'Oswald', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--accent-gold);
+  }
+
+  @media (max-width: 700px) {
+    .board { gap: 4px; }
+    .cat-cell h2 { font-size: 0.6rem; }
+    .q-cell { min-height: 56px; }
+    .q-cell .value { font-size: 1.1rem; }
+    .modal { padding: 24px; }
+    .game-header h1 { font-size: 1.5rem; letter-spacing: 3px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div class="setup-screen" id="setupScreen">
+  <h2>Securing Networks</h2>
+  <div class="setup-sub">Unit 3 Jeopardy — AP Cybersecurity</div>
+  <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:20px;">Enter team names to get started.</p>
+  <div class="team-inputs" id="teamInputs">
+    <div class="team-input-row">
+      <span class="team-num">1.</span>
+      <input type="text" placeholder="Team 1 name..." />
+      <button class="remove-team-btn" onclick="removeTeam(this)" title="Remove">&times;</button>
+    </div>
+    <div class="team-input-row">
+      <span class="team-num">2.</span>
+      <input type="text" placeholder="Team 2 name..." />
+      <button class="remove-team-btn" onclick="removeTeam(this)" title="Remove">&times;</button>
+    </div>
+    <div class="team-input-row">
+      <span class="team-num">3.</span>
+      <input type="text" placeholder="Team 3 name..." />
+      <button class="remove-team-btn" onclick="removeTeam(this)" title="Remove">&times;</button>
+    </div>
+  </div>
+  <button class="add-team-btn" onclick="addTeam()">+ Add Team</button>
+  <div style="margin-top:24px;">
+    <button class="go-btn" onclick="startGame()">Let's Play</button>
+  </div>
+</div>
+
+<!-- GAME AREA -->
+<div class="game-area" id="gameArea">
+  <div class="game-header">
+    <h1>Jeopardy</h1>
+    <div class="sub">AP Cybersecurity &bull; Unit 3: Securing Networks</div>
+  </div>
+
+  <div class="scoreboard" id="scoreboard"></div>
+
+  <div class="board-container">
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="controls-bar">
+    <button class="ctrl-btn" onclick="showFinalScores()">🏆 Final Scores</button>
+    <button class="ctrl-btn" onclick="resetGame()">↺ Reset Game</button>
+  </div>
+</div>
+
+<!-- QUESTION MODAL -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-cat" id="modalCat"></div>
+    <div class="modal-value" id="modalValue"></div>
+    <div class="modal-question" id="modalQuestion"></div>
+    <button class="reveal-btn" id="revealBtn" onclick="revealAnswer()">Reveal Answer</button>
+    <div class="answer-area" id="answerArea">
+      <div class="answer-label">Answer</div>
+      <div class="answer-text" id="answerText"></div>
+    </div>
+    <div class="modal-scoring" id="modalScoring">
+      <p>Award points to:</p>
+      <div class="team-award-btns" id="awardBtns"></div>
+      <button class="close-btn" onclick="closeModal()">Back to Board</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINAL SCORES OVERLAY -->
+<div class="final-overlay" id="finalOverlay">
+  <div class="final-card">
+    <h2>Final Scores</h2>
+    <div id="finalRankings"></div>
+    <button class="close-btn" style="margin-top:30px;" onclick="closeFinal()">Back to Board</button>
+  </div>
+</div>
+
+<script>
+// ============ QUESTION DATA ============
+const CATEGORIES = [
+  "Network Attacks",
+  "Policies & Wireless",
+  "Firewalls & ACLs",
+  "Segmentation",
+  "Detection & AI"
+];
+
+const QUESTIONS = {
+  "Network Attacks": [
+    {
+      value: 100,
+      q: "This type of attack floods a target with so much traffic that legitimate users can't access it. What is it?",
+      a: "<strong>DDoS (Distributed Denial of Service)</strong> — Overwhelms a target to deny availability. Targets the <em>availability</em> leg of the CIA triad."
+    },
+    {
+      value: 200,
+      q: "An adversary sends fake ARP messages on a local network to link their MAC address with the IP address of the default gateway. What is this attack called, and what table does it poison?",
+      a: "<strong>ARP Poisoning</strong> — It corrupts the <strong>ARP table (on the gateway/hosts)</strong>, allowing the attacker to intercept traffic as a man-in-the-middle. Targets <em>confidentiality</em> and <em>integrity</em>."
+    },
+    {
+      value: 300,
+      q: "How is <strong>MAC flooding</strong> different from ARP poisoning? What device and table is targeted?",
+      a: "MAC flooding targets the <strong>switch's MAC address table (CAM table)</strong> by flooding it with fake MAC addresses. The switch can't keep up, so it starts sending all traffic to all ports — acting like a hub. ARP poisoning targets the <strong>gateway's ARP table</strong>. Different device, different table."
+    },
+    {
+      value: 400,
+      q: `<div class="scenario">Your school's IT admin discovers someone has plugged a personal wireless router into an open Ethernet port in a conference room. Unauthorized devices are now connecting to the internal LAN wirelessly.</div>What type of attack is this? How did the adversary bypass the firewall?`,
+      a: "<strong>Rogue Access Point attack.</strong> By plugging directly into an open data port, the rogue AP provides wireless access to the internal LAN <em>behind</em> the firewall — traffic from wireless clients enters the network without ever passing through perimeter defenses."
+    },
+    {
+      value: 500,
+      q: `An adversary is driving through a business park with a laptop and antenna, collecting SSID names and signal strengths from beacon frames being broadcast by nearby networks. Name this technique <strong>AND</strong> name two specific wireless security controls that would limit what the adversary can gather.`,
+      a: "<strong>War Driving.</strong> Controls: (1) <strong>Disable SSID broadcasting / beacon control</strong> — stops the network name from being publicly announced. (2) <strong>Reduce signal strength / signal control</strong> — limits how far the signal extends beyond the building so the attacker can't pick it up from the parking lot."
+    }
+  ],
+  "Policies & Wireless": [
+    {
+      value: 100,
+      q: "Name the security policy that would specify rules like: \"All employees must use the company-approved VPN client, and connections must use AES-256 encryption.\"",
+      a: "<strong>VPN Policy</strong> — Sets minimum security requirements for remote access including approved software, encryption standards, and authentication requirements."
+    },
+    {
+      value: 200,
+      q: "A switch security policy requires administrators to \"disable all unused ports.\" Why is this an important security control?",
+      a: "If unused ports are left active, an adversary can <strong>plug into an open port and gain direct access to the LAN</strong> (EK 3.1.B.3). They could also plug in a <strong>rogue access point</strong>. Disabling unused ports prevents both physical access attacks."
+    },
+    {
+      value: 300,
+      q: "Match each wireless security control to the attack it prevents:<br><br>Controls: <code>Beacon control</code>, <code>Signal control</code>, <code>Encryption</code>, <code>MAC filtering</code><br><br>Attacks: War driving, eavesdropping from outside, data interception, unauthorized device joining",
+      a: "<strong>Beacon control</strong> → War driving<br><strong>Signal control</strong> → Eavesdropping from outside the building<br><strong>Encryption</strong> → Data interception<br><strong>MAC filtering</strong> → Unauthorized devices joining the network"
+    },
+    {
+      value: 400,
+      q: "A company's wireless security policy says: \"Use WPA3 encryption on all access points.\" An employee argues that hiding the SSID is enough security. Why is the employee wrong?",
+      a: "Hiding the SSID only removes the network name from broadcast beacons — <strong>the network traffic itself is still visible and unencrypted</strong>. An adversary with a packet sniffer can still see all data in plaintext. <strong>Encryption (WPA3)</strong> protects the actual content of the data, while SSID hiding only provides minimal obscurity, not real security."
+    },
+    {
+      value: 500,
+      q: "You're writing a <strong>router security policy</strong> for Chatty Hackville. Name four specific requirements you would include and explain why each one matters.",
+      a: "Example requirements:<br>(1) <strong>Strong admin passwords</strong> — prevents unauthorized configuration changes<br>(2) <strong>Restrict remote management access</strong> (e.g., SSH only from specific IPs) — limits who can change settings<br>(3) <strong>Regular firmware updates on a schedule</strong> — patches known vulnerabilities<br>(4) <strong>Enable logging</strong> — creates an audit trail to detect suspicious activity<br>Also acceptable: disable unused services, enforce access control lists, require MFA for admin access."
+    }
+  ],
+  "Firewalls & ACLs": [
+    {
+      value: 100,
+      q: "What is the key difference between a <strong>stateless</strong> firewall and a <strong>stateful</strong> firewall?",
+      a: "A <strong>stateless firewall</strong> examines each packet individually based only on header info (IP, port) with no memory of previous traffic. A <strong>stateful firewall</strong> tracks active connections and understands context — it knows if an incoming packet is part of a conversation that an internal user started."
+    },
+    {
+      value: 200,
+      q: "What does ACL stand for, and in what order does a firewall process ACL rules?",
+      a: "<strong>Access Control List.</strong> Rules are processed <strong>top to bottom</strong> — the <strong>first rule that matches</strong> is executed, and the firewall stops checking. Rule order matters enormously!"
+    },
+    {
+      value: 300,
+      q: `A firewall has these rules in order:
+<div class="acl-block">Rule 1: DENY all inbound TCP traffic<br>Rule 2: ALLOW inbound SSH (port 22) traffic<br>Rule 3: ALLOW inbound HTTP (port 80) traffic</div>
+Will SSH connections from outside be allowed? Explain.`,
+      a: "<strong>No!</strong> SSH will be <strong>blocked</strong>. Rule 1 denies ALL inbound TCP traffic, and since the firewall reads top-to-bottom and stops at the first match, it never even reaches Rule 2. <strong>Fix:</strong> Put specific ALLOW rules (SSH, HTTP) <em>before</em> the general DENY rule."
+    },
+    {
+      value: 400,
+      q: "An NGFW (Next-Generation Firewall) can do everything a stateful firewall can do, plus more. Name two additional capabilities an NGFW provides.",
+      a: "NGFWs add: (1) <strong>Deep packet inspection</strong> — examines the actual content/payload of packets, not just headers. (2) <strong>Application-level awareness</strong> — can identify and control specific applications (e.g., block TikTok but allow YouTube). Also acceptable: intrusion prevention, threat intelligence integration, SSL/TLS inspection."
+    },
+    {
+      value: 500,
+      q: `You need to write ACL rules for a school network. Requirements:<br><br>• Students can browse the web (HTTP/HTTPS)<br>• Students cannot use SSH<br>• Teachers can use everything<br>• All other traffic is denied<br><br>Write the rules in the correct order. Explain why your order works.`,
+      a: "Correct order (specific → general):<div class='acl-block'>Rule 1: ALLOW Teachers — all traffic<br>Rule 2: ALLOW Students — HTTP (port 80)<br>Rule 3: ALLOW Students — HTTPS (port 443)<br>Rule 4: DENY Students — SSH (port 22)<br>Rule 5: DENY all — all traffic</div>Teachers match Rule 1 first and get full access. Students skip Rule 1, match Rules 2-3 for web traffic. The SSH deny (Rule 4) and catch-all deny (Rule 5) block everything else. Note: Rule 4 is technically redundant because Rule 5 would catch it, but it's good practice for documentation."
+    }
+  ],
+  "Segmentation": [
+    {
+      value: 100,
+      q: "What is <strong>network segmentation</strong> and what is the main security benefit?",
+      a: "<strong>Network segmentation</strong> divides a network into smaller, isolated segments (subnets). Main benefit: <strong>an attack on one segment can't easily spread to others</strong> — it contains the blast radius."
+    },
+    {
+      value: 200,
+      q: "In a DMZ architecture, how many firewalls are there and what are the three zones?",
+      a: "<strong>Two firewalls, three zones:</strong><br>Internet → <strong>External Firewall</strong> → <strong>DMZ</strong> (public-facing servers like web/email) → <strong>Internal Firewall</strong> → <strong>LAN</strong> (sensitive internal data and systems)."
+    },
+    {
+      value: 300,
+      q: "Why does the DMZ sit <em>between</em> two firewalls instead of just behind one?",
+      a: "If a public-facing server in the DMZ gets compromised, the <strong>internal firewall still protects the LAN</strong>. The attacker is trapped in the DMZ and can't reach sensitive internal systems. With only one firewall, a compromised public server could give direct access to everything."
+    },
+    {
+      value: 400,
+      q: "Name the four segmentation techniques from the study guide and give a one-sentence description of each.",
+      a: "(1) <strong>VLANs</strong> — Logically divide a single physical switch into separate virtual networks.<br>(2) <strong>Subnetting</strong> — Divide an IP network into smaller sub-networks using subnet masks.<br>(3) <strong>DMZ</strong> — Isolated zone for public-facing servers, protected by two firewalls.<br>(4) <strong>Air Gap</strong> — Physically isolate a network with no connection to other networks or the internet (like Chatty Hackville!)."
+    },
+    {
+      value: 500,
+      q: `<div class="scenario">A hospital network has: patient records, public WiFi for visitors, IoT medical devices, and a website. An attacker compromises the public WiFi.</div>Design a segmentation strategy: How would you divide this into segments, and what technique(s) would you use for each? Explain how your design limits the damage from the WiFi compromise.`,
+      a: "Segments:<br>• <strong>Public WiFi</strong> → own VLAN, heavily restricted, no access to other segments<br>• <strong>Patient Records</strong> → own VLAN/subnet behind strict firewall, highest security<br>• <strong>IoT Medical Devices</strong> → isolated VLAN (these devices often can't be patched)<br>• <strong>Website</strong> → DMZ with two firewalls<br><br>When the attacker compromises public WiFi, they're <strong>trapped in that VLAN</strong> — firewalls between segments prevent lateral movement to patient records or medical devices. The combination of VLANs + firewalls + DMZ contains the breach."
+    }
+  ],
+  "Detection & AI": [
+    {
+      value: 100,
+      q: "What do the acronyms <strong>NIDS</strong>, <strong>NIPS</strong>, and <strong>SIEM</strong> stand for?",
+      a: "<strong>NIDS</strong> = Network Intrusion Detection System (monitors & alerts)<br><strong>NIPS</strong> = Network Intrusion Prevention System (monitors & blocks)<br><strong>SIEM</strong> = Security Information and Event Management (collects logs from everything, correlates them, centralized dashboard)"
+    },
+    {
+      value: 200,
+      q: "What is the difference between a <strong>false positive</strong> and a <strong>false negative</strong>? Which one is more dangerous?",
+      a: "<strong>False positive</strong> = alert that looks like an attack but is actually normal (crying wolf).<br><strong>False negative</strong> = a real attack that goes undetected (silent failure).<br><strong>False negatives are more dangerous</strong> — you don't even know you're being attacked."
+    },
+    {
+      value: 300,
+      q: "What is <strong>alert fatigue</strong>, and how does it connect to false positives?",
+      a: "<strong>Alert fatigue</strong> happens when security staff receive so many false positive alerts that they start ignoring or dismissing alerts — including real ones. It's dangerous because a <strong>real attack can slip through when analysts stop taking alerts seriously</strong>. It effectively turns false positives into false negatives."
+    },
+    {
+      value: 400,
+      q: "Compare <strong>signature-based</strong> and <strong>anomaly-based</strong> detection. For each: how does it work, and what is its biggest weakness?",
+      a: "<strong>Signature-based:</strong> Compares traffic against a database of known attack patterns. Fast and accurate for known threats. <em>Weakness: cannot detect new/unknown attacks (zero-days).</em><br><br><strong>Anomaly-based:</strong> Learns what \"normal\" looks like (baseline) and alerts on deviations. Can catch new/unknown attacks. <em>Weakness: higher false positive rate, and if the baseline is set while already compromised, attacks look \"normal.\"</em>"
+    },
+    {
+      value: 500,
+      q: `An organization uses AI-based threat detection. The security team is debating where to set the alert threshold.<br><br>• The intern says: "Set it really high so we don't get bothered by false alerts."<br>• The senior analyst says: "Set it low so we catch everything."<br><br>Explain the tradeoff. What's wrong with each extreme? What would you recommend?`,
+      a: "<strong>Threshold too high</strong> (intern's plan): Fewer false positives, BUT real attacks are more likely to be missed (false negatives). You'll feel calm while getting hacked.<br><br><strong>Threshold too low</strong> (analyst's plan): Catches more real threats, BUT floods the team with false positives → leads to <strong>alert fatigue</strong>, and analysts start ignoring alerts anyway.<br><br><strong>Best approach:</strong> Find a balanced middle ground, use <strong>hybrid detection</strong> (signature + anomaly together), and regularly tune the threshold based on results. Organizations should also tier their alerts (critical vs. low priority) rather than treating everything the same."
+    }
+  ]
+};
+
+// ============ GAME STATE ============
+let teams = [];
+let currentValue = 0;
+let usedQuestions = new Set();
+
+function addTeam() {
+  const container = document.getElementById('teamInputs');
+  const count = container.children.length + 1;
+  const row = document.createElement('div');
+  row.className = 'team-input-row';
+  row.innerHTML = `
+    <span class="team-num">${count}.</span>
+    <input type="text" placeholder="Team ${count} name..." />
+    <button class="remove-team-btn" onclick="removeTeam(this)" title="Remove">&times;</button>
+  `;
+  container.appendChild(row);
+  renumberTeams();
+}
+
+function removeTeam(btn) {
+  const container = document.getElementById('teamInputs');
+  if (container.children.length <= 2) return;
+  btn.closest('.team-input-row').remove();
+  renumberTeams();
+}
+
+function renumberTeams() {
+  const rows = document.querySelectorAll('.team-input-row');
+  rows.forEach((row, i) => {
+    row.querySelector('.team-num').textContent = `${i + 1}.`;
+  });
+}
+
+function startGame() {
+  const inputs = document.querySelectorAll('.team-input-row input');
+  teams = [];
+  inputs.forEach((input, i) => {
+    const name = input.value.trim() || `Team ${i + 1}`;
+    teams.push({ name, score: 0 });
+  });
+
+  document.getElementById('setupScreen').style.display = 'none';
+  document.getElementById('gameArea').classList.add('show');
+  renderScoreboard();
+  renderBoard();
+}
+
+function renderScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = teams.map((t, i) => `
+    <div class="team-score" id="team-${i}">
+      <span class="team-name" onclick="editTeamName(${i})">${t.name}</span>
+      <span class="team-points" id="pts-${i}">${t.score}</span>
+      <div class="score-btns">
+        <button class="btn-plus" onclick="manualScore(${i}, 100)">+</button>
+        <button class="btn-minus" onclick="manualScore(${i}, -100)">−</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function manualScore(teamIdx, amount) {
+  teams[teamIdx].score += amount;
+  document.getElementById(`pts-${teamIdx}`).textContent = teams[teamIdx].score;
+}
+
+function editTeamName(idx) {
+  const newName = prompt(`Rename ${teams[idx].name}:`, teams[idx].name);
+  if (newName && newName.trim()) {
+    teams[idx].name = newName.trim();
+    renderScoreboard();
+  }
+}
+
+function renderBoard() {
+  const board = document.getElementById('board');
+  let html = '';
+
+  // Category headers
+  CATEGORIES.forEach(cat => {
+    html += `<div class="cat-cell"><h2>${cat}</h2></div>`;
+  });
+
+  // Question cells: 5 rows of values
+  const values = [100, 200, 300, 400, 500];
+  values.forEach(val => {
+    CATEGORIES.forEach((cat, ci) => {
+      const id = `${ci}-${val}`;
+      html += `<div class="q-cell" id="cell-${id}" onclick="openQuestion('${cat}', ${val}, '${id}')">
+        <span class="value">$${val}</span>
+      </div>`;
+    });
+  });
+
+  board.innerHTML = html;
+}
+
+function openQuestion(category, value, cellId) {
+  if (usedQuestions.has(cellId)) return;
+
+  const questions = QUESTIONS[category];
+  const q = questions.find(q => q.value === value);
+  if (!q) return;
+
+  currentValue = value;
+
+  document.getElementById('modalCat').textContent = category;
+  document.getElementById('modalValue').textContent = `$${value}`;
+  document.getElementById('modalQuestion').innerHTML = q.q;
+  document.getElementById('answerText').innerHTML = q.a;
+  document.getElementById('answerArea').classList.remove('show');
+  document.getElementById('revealBtn').style.display = 'block';
+  document.getElementById('modalScoring').classList.remove('show');
+
+  // Mark cell as used
+  usedQuestions.add(cellId);
+  document.getElementById(`cell-${cellId}`).classList.add('used');
+
+  document.getElementById('modalOverlay').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function revealAnswer() {
+  document.getElementById('answerArea').classList.add('show');
+  document.getElementById('revealBtn').style.display = 'none';
+  document.getElementById('modalScoring').classList.add('show');
+
+  // Build award buttons
+  const btns = document.getElementById('awardBtns');
+  btns.innerHTML = teams.map((t, i) => `
+    <button class="award-btn" id="award-${i}" onclick="awardPoints(${i})">${t.name} (+$${currentValue})</button>
+  `).join('') + `<button class="award-btn" style="border-color:rgba(255,82,82,0.3);color:var(--accent-red);" onclick="closeModal()">No one got it</button>`;
+}
+
+function awardPoints(teamIdx) {
+  teams[teamIdx].score += currentValue;
+  document.getElementById(`pts-${teamIdx}`).textContent = teams[teamIdx].score;
+
+  // Visual feedback
+  const btn = document.getElementById(`award-${teamIdx}`);
+  btn.classList.add('awarded');
+  btn.textContent = `✓ ${teams[teamIdx].name} (+$${currentValue})`;
+
+  // Flash scoreboard
+  const teamEl = document.getElementById(`team-${teamIdx}`);
+  teamEl.style.transition = 'box-shadow 0.3s';
+  teamEl.style.boxShadow = '0 0 25px rgba(105, 240, 174, 0.3)';
+  setTimeout(() => { teamEl.style.boxShadow = ''; }, 1500);
+
+  // Check if all questions done
+  if (usedQuestions.size === 25) {
+    setTimeout(() => {
+      closeModal();
+      setTimeout(showFinalScores, 500);
+    }, 1000);
+  }
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+function showFinalScores() {
+  const sorted = [...teams].sort((a, b) => b.score - a.score);
+  const ranks = document.getElementById('finalRankings');
+  ranks.innerHTML = sorted.map((t, i) => `
+    <div class="final-team ${i === 0 ? 'winner' : ''}">
+      <span class="rank">${i === 0 ? '🏆' : `#${i + 1}`}</span>
+      <span class="fname">${t.name}</span>
+      <span class="fscore">$${t.score}</span>
+    </div>
+  `).join('');
+  document.getElementById('finalOverlay').classList.add('show');
+}
+
+function closeFinal() {
+  document.getElementById('finalOverlay').classList.remove('show');
+}
+
+function resetGame() {
+  if (!confirm('Reset the entire game? All scores will be lost.')) return;
+  teams.forEach(t => t.score = 0);
+  usedQuestions.clear();
+  renderScoreboard();
+  renderBoard();
+}
+</script>
+</body>
+</html>
